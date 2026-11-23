@@ -1,0 +1,4 @@
+.venv
+__pycache__
+short_urls.json
+.env
