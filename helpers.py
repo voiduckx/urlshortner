@@ -1,4 +1,5 @@
 import os
+import logging
 import re
 import json
 import secrets
@@ -6,6 +7,8 @@ import string
 
 from fastapi import HTTPException
 
+# Logger - child of shortner
+logger = logging.getLogger("shortner.helpers")
 
 # Regex code for a valid URL
 URL_RE = re.compile(
@@ -61,9 +64,12 @@ def load_urls() -> dict:
   """Load all short urls in JSON file"""
   if not os.path.exists(FILE):
     return {}
-  
-  with open(FILE, 'r') as f:
-    return json.load(f)
+  try:
+    with open(FILE, 'r') as f:
+      return json.load(f)
+  except (json.JSONDecodeError, OSError):
+    logger.exception("Failed to load %s", FILE)
+    raise
 
 def save_url(short: str, long: str) -> None:
   """Save a URL to JSON file"""
@@ -71,8 +77,12 @@ def save_url(short: str, long: str) -> None:
   urls[short] = long
   # Use temporary file for writing URLs
   tmp = FILE + ".tmp"
-  with open(tmp, 'w', encoding="utf-8") as f:
-    json.dump(urls, f, indent=2, ensure_ascii=False)
+  try:
+    with open(tmp, 'w', encoding="utf-8") as f:
+      json.dump(urls, f, indent=2, ensure_ascii=False)
+  except OSError:
+    logger.exception("Failed to save %s", FILE)
+    raise
     
   # Replace temp file with original
   os.replace(tmp, FILE)

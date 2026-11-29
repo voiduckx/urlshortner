@@ -1,4 +1,5 @@
 import os
+import logging
 
 from fastapi import FastAPI, Form, Request, status, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -10,6 +11,16 @@ from helpers import get_url, is_url, create_short_url, save_url
 # Load .env variables
 dotenv.load_dotenv()
 
+# Logging setup
+logging.basicConfig(
+  level=logging.INFO,
+  format="%(asctime)s [%(levelname)s] %(name)s %(message)s",
+)
+
+# One logger per module
+logger = logging.getLogger("shortner")
+
+# App setup
 app = FastAPI(title="URL Shortner")
 templates = Jinja2Templates(directory="templates")
 
@@ -30,6 +41,7 @@ def root(request: Request, short_url: str | None = None):
 def shortner(payload: str = Form(...)):
   # check if payload is an actual URL
   if not is_url(payload):
+    logger.warning("Rejected invalid URL: %r", payload)
     raise HTTPException(status_code=400, detail="Enter a valid URL")
   
   # generate short url
@@ -37,6 +49,7 @@ def shortner(payload: str = Form(...)):
 
   # add URL to file
   save_url(short=short_url, long=payload.strip())
+  logger.info("Createed %s -> %s", short_url, payload)
   
   return RedirectResponse(url=f"/?short_url={short_url}",
                           status_code=status.HTTP_303_SEE_OTHER)
@@ -49,7 +62,9 @@ def redirect_to_long_url(short_url: str):
   long_url = get_url(short_url)
   
   if not long_url:
+    logger.info("Miss on code %r", short_url)
     raise HTTPException(status_code=404, detail="No URL found with that ID")
   
   # Redirect to original URL
+  logger.info("Hit %s -> %s", short_url, long_url)
   return RedirectResponse(url=long_url, status_code=status.HTTP_302_FOUND)
