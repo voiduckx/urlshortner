@@ -1,8 +1,4 @@
-import json
-import string
-
 import pytest
-
 import helpers
 
 # is_url
@@ -44,7 +40,7 @@ def test_add_http_scheme(url, expected):
   assert helpers.add_http_scheme(url) == expected
   
 # create short url
-def test_create_short_code_avoids_existing(url_file):
+def test_create_short_code_avoids_existing(urls_file):
   helpers.save_url("aaaa", "https://a.com")
   code = helpers.create_short_url(7)
   assert code not in helpers.load_urls()
