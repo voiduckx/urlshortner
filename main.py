@@ -27,6 +27,11 @@ templates = Jinja2Templates(directory="templates")
 # get character count from environment file
 CHARS_COUNT = int(os.environ.get("SHORT_URL_CHAR_COUNT") or 4)
 
+# Health check
+@app.get("/health", tags=["Health"])
+async def health_check():
+    return {"status": "ok"}
+
 # Root endpoint
 @app.get('/', status_code=status.HTTP_200_OK, response_class=HTMLResponse)
 def root(request: Request, short_url: str | None = None):
